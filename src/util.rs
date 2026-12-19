@@ -1,5 +1,17 @@
 use std::path::{Path, PathBuf};
 
+/// `tune_cents` rounded to whole cents, the finest unit most formats take.
+pub(crate) fn whole_cents(tune_cents: f64) -> i32 {
+    tune_cents.round() as i32
+}
+
+/// `tune_cents` split into semitones and the remaining cents, after rounding to
+/// whole cents, so 150.6 becomes (1, 51) and -150 becomes (-1, -50).
+pub(crate) fn semitones_and_cents(tune_cents: f64) -> (i32, i32) {
+    let cents = whole_cents(tune_cents);
+    (cents / 100, cents % 100)
+}
+
 /// Length of `zone`'s round-robin set: the highest round-robin position among
 /// all of the instrument's zones (in any group) with the same key and velocity
 /// ranges. Positions are 1-based; a gap (1 and 3) still yields 3.
@@ -254,6 +266,18 @@ mod tests {
             .group(rr_group(vec![rr_zone((0, 127), 2)]))
             .build();
         assert_eq!(rr_lengths(&instrument), [2, 2]);
+    }
+
+    #[test]
+    fn tuning_rounds_to_whole_cents_before_splitting() {
+        assert_eq!(whole_cents(2.0), 2);
+        assert_eq!(whole_cents(12.7), 13);
+        assert_eq!(whole_cents(-12.7), -13);
+        assert_eq!(semitones_and_cents(150.6), (1, 51));
+        assert_eq!(semitones_and_cents(-150.0), (-1, -50));
+        // Rounding first keeps the cents part inside -99..=99.
+        assert_eq!(semitones_and_cents(99.6), (1, 0));
+        assert_eq!(semitones_and_cents(-99.6), (-1, 0));
     }
 
     #[test]

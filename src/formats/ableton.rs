@@ -121,7 +121,7 @@ fn generate_adg_xml(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"            <Detune Value="{}" />"#,
-                zone.tune_cents as i32
+                crate::util::whole_cents(zone.tune_cents)
             )
             .unwrap();
             writeln!(xml, r#"            <Volume Value="{:.2}" />"#, zone.gain_db).unwrap();

@@ -65,13 +65,13 @@ fn generate_xpm(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"      <SemiToneDetune>{}</SemiToneDetune>"#,
-                (zone.tune_cents / 100.0) as i32
+                crate::util::semitones_and_cents(zone.tune_cents).0
             )
             .unwrap();
             writeln!(
                 xml,
                 r#"      <FineTuneDetune>{}</FineTuneDetune>"#,
-                (zone.tune_cents % 100.0) as i32
+                crate::util::semitones_and_cents(zone.tune_cents).1
             )
             .unwrap();
             writeln!(xml, r#"      <Layers>"#).unwrap();

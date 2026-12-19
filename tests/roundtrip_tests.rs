@@ -53,7 +53,7 @@ fn instrument() -> Instrument {
         keep_looping_on_release: true,
     });
     looped.gain_db = -3.5;
-    looped.tune_cents = -12.0;
+    looped.tune_cents = -12.4;
     looped.sample_start = 64;
     looped.sample_end = Some(48_000);
 
@@ -94,9 +94,8 @@ fn expected(instrument: &Instrument) -> Vec<Mapping> {
             keys: (zone.key_low, zone.key_high),
             velocities: (zone.velocity_low, zone.velocity_high),
             gain_tenths_db: (zone.gain_db * 10.0).round() as i64,
-            // Whole cents only: the exporters truncate fractional tuning, a known
-            // follow-up, so the fixture avoids it rather than encode it here.
-            tune_cents: zone.tune_cents as i64,
+            // The exporters round tuning to whole cents.
+            tune_cents: zone.tune_cents.round() as i64,
             start: zone.sample_start,
             end: zone.sample_end,
             forward_loop: zone
@@ -248,7 +247,9 @@ fn decent_sampler_round_trips_every_zone() {
                 keys: (n("loNote", "0") as u8, n("hiNote", "127") as u8),
                 velocities: (n("loVel", "0") as u8, n("hiVel", "127") as u8),
                 gain_tenths_db: (volume * 10.0).round() as i64,
-                tune_cents: number(get("tuning").unwrap_or("0"), "tuning"),
+                // `tuning` is in semitones.
+                tune_cents: (number::<f64>(get("tuning").unwrap_or("0"), "tuning") * 100.0).round()
+                    as i64,
                 start: n("start", "0"),
                 end: get("end").map(|v| number(v, "end")),
                 forward_loop,
