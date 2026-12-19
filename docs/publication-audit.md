@@ -1,5 +1,7 @@
 # Publication audit
 
+> 2026-12-19: version 0.2.0 is being prepared for crates.io; the Git-only release scope below is historical. See CHANGELOG.md for changes since this audit.
+
 Source revision: `a2207788282cf943d9d12cfeab63b4897af808b2`. Import-path drift check from that revision to source HEAD was empty. This is a fresh allowlist import without private repository history.
 
 ## F1 scaffold — L5
