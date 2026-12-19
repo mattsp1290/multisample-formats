@@ -9,6 +9,11 @@ use crate::util::{sanitize_filename, xml_escape};
 ///
 /// Writes `preset.xml` and creates an empty `samples` directory.
 /// This inherent export method does not copy WAVs; callers copy them separately.
+///
+/// **Experimental:** this exporter has no [`ExportFormat`](crate::ExportFormat)
+/// variant and does not implement [`FormatExporter`](crate::FormatExporter),
+/// so it cannot be registered; call its `export_*` method directly. Its output
+/// has not been checked in the target product and may change.
 pub struct Ten10MusicExporter;
 
 // 1010music is not in ExportFormat enum yet, so we'll use WavBundle as a stand-in

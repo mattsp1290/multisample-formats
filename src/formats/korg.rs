@@ -13,6 +13,9 @@ use crate::util::sanitize_filename;
 /// Korg's multisample specification. The actual .KMP binary format
 /// is proprietary; this produces a structured interchange format
 /// that can be converted to KMP using Korg's tools.
+///
+/// **Experimental:** Korg instruments do not open the descriptor directly; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct KorgExporter;
 
 impl FormatExporter for KorgExporter {

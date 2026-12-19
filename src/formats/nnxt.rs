@@ -13,6 +13,11 @@ use crate::util::{sanitize_filename, xml_escape};
 /// The NN-XT is a sample-playback synthesizer in Propellerhead Reason.
 /// This exporter produces an XML-based patch file (`.sxt`) alongside a
 /// samples directory. Each zone is mapped as a key zone within the patch.
+///
+/// **Experimental:** this exporter has no [`ExportFormat`](crate::ExportFormat)
+/// variant and does not implement [`FormatExporter`](crate::FormatExporter),
+/// so it cannot be registered; call its `export_*` method directly. Its output
+/// has not been checked in the target product and may change.
 pub struct NnxtExporter;
 
 impl NnxtExporter {

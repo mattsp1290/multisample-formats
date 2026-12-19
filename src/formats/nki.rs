@@ -15,6 +15,9 @@ use crate::util::sanitize_filename;
 /// Since the NKI binary format is proprietary and undocumented,
 /// this exporter produces a JSON-based descriptor alongside WAV samples
 /// that can be imported via Kontakt's Creator Tools or third-party converters.
+///
+/// **Experimental:** Kontakt does not open the descriptor directly; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct NkiExporter;
 
 impl FormatExporter for NkiExporter {

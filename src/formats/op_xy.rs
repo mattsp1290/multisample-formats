@@ -14,6 +14,10 @@ use crate::util::sanitize_filename;
 ///
 /// The OP-XY format is a JSON descriptor alongside WAV sample files.
 /// Samples should be 16-bit 44.1 kHz mono or stereo WAV.
+///
+/// **Experimental:** the `.opxy.json` descriptor is not the device's own preset
+/// layout; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct OpXyExporter;
 
 impl FormatExporter for OpXyExporter {
