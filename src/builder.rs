@@ -22,7 +22,9 @@ use crate::traits::ExportError;
 /// A note's unsuffixed file counts as its first take when it also has
 /// suffixed ones, so both 0-based (`C4_v127.wav`, `_rr1`, `_rr2`) and 1-based
 /// (`_rr1`, `_rr2`) take sets come out as positions 1, 2, 3...
-/// A note with a single take is not round-robin (`round_robin` 0).
+/// A note with a single take is not round-robin (`round_robin` 0). Only some
+/// exporters cycle through the takes; the rest write each set's first take
+/// (see the crate README).
 pub fn build_instrument_from_dir(
     output_dir: &Path,
     instrument_name: &str,
@@ -131,7 +133,8 @@ fn build_groups_from_preset_dir(
                     loop_info: None,
                     sample_start: 0,
                     sample_end: None,
-                    // 1-based positions in suffix order; u8 holds 255 takes.
+                    // 1-based positions in suffix order. Past 255 takes of one
+                    // note the position saturates, so the extra takes share 255.
                     round_robin: if round_robin_set {
                         u8::try_from(position + 1).unwrap_or(u8::MAX)
                     } else {

@@ -1,5 +1,34 @@
 use std::path::{Path, PathBuf};
 
+/// For formats that cannot cycle round-robin takes: the instrument with only
+/// the first take (lowest position) of each round-robin set, so the takes
+/// don't all sound at once. Zones that are not round-robin are kept. Borrows
+/// the instrument when there is nothing to drop.
+pub(crate) fn first_takes_only(
+    instrument: &crate::model::Instrument,
+) -> std::borrow::Cow<'_, crate::model::Instrument> {
+    let set_key = |z: &crate::model::Zone| (z.key_low, z.key_high, z.velocity_low, z.velocity_high);
+    let mut first_position = std::collections::HashMap::new();
+    for zone in instrument.groups.iter().flat_map(|g| &g.zones) {
+        if zone.round_robin > 0 {
+            let first = first_position
+                .entry(set_key(zone))
+                .or_insert(zone.round_robin);
+            *first = (*first).min(zone.round_robin);
+        }
+    }
+    let keep =
+        |z: &crate::model::Zone| z.round_robin == 0 || first_position[&set_key(z)] == z.round_robin;
+    if instrument.groups.iter().flat_map(|g| &g.zones).all(keep) {
+        return std::borrow::Cow::Borrowed(instrument);
+    }
+    let mut first = instrument.clone();
+    for group in &mut first.groups {
+        group.zones.retain(keep);
+    }
+    std::borrow::Cow::Owned(first)
+}
+
 /// `tune_cents` rounded to whole cents, the finest unit most formats take.
 pub(crate) fn whole_cents(tune_cents: f64) -> i32 {
     tune_cents.round() as i32
@@ -275,6 +304,38 @@ mod tests {
             .group(rr_group(vec![rr_zone((0, 127), 2)]))
             .build();
         assert_eq!(rr_lengths(&instrument), [2, 2]);
+    }
+
+    #[test]
+    fn first_takes_only_keeps_one_take_per_set() {
+        // Set A on keys 0-59 at positions 1-3, split across two groups; set B on
+        // keys 60-127 with a gap (2 and 3, no 1); a plain zone with position 0.
+        let instrument = crate::model::Instrument::builder("RR")
+            .group(rr_group(vec![
+                rr_zone((0, 59), 1),
+                rr_zone((0, 59), 3),
+                rr_zone((60, 127), 3),
+            ]))
+            .group(rr_group(vec![
+                rr_zone((0, 59), 2),
+                rr_zone((60, 127), 2),
+                rr_zone((0, 127), 0),
+            ]))
+            .build();
+        let kept: Vec<Vec<(u8, u8)>> = first_takes_only(&instrument)
+            .groups
+            .iter()
+            .map(|g| g.zones.iter().map(|z| (z.key_low, z.round_robin)).collect())
+            .collect();
+        assert_eq!(kept, [vec![(0, 1)], vec![(60, 2), (0, 0)]]);
+
+        let plain = crate::model::Instrument::builder("Plain")
+            .group(rr_group(vec![rr_zone((0, 127), 0)]))
+            .build();
+        assert!(matches!(
+            first_takes_only(&plain),
+            std::borrow::Cow::Borrowed(_)
+        ));
     }
 
     #[test]
