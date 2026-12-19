@@ -6,6 +6,7 @@ use crate::model::Instrument;
 
 /// Error type for export operations.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum ExportError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
