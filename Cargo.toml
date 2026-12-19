@@ -6,8 +6,15 @@ rust-version = "1.93"
 license = "MIT"
 description = "Instrument models and exporters for multisample instruments"
 repository = "https://github.com/mattsp1290/multisample-formats"
+documentation = "https://docs.rs/multisample-formats"
 readme = "README.md"
+keywords = ["sampler", "sfz", "multisample", "instrument", "audio"]
+categories = ["multimedia::audio", "encoding"]
 include = ["src/**", "tests/**", "Cargo.toml", "Cargo.lock", "LICENSE", "README.md", "docs/**"]
+
+[package.metadata.docs.rs]
+# Show the optional serde derive on ExportFormat.
+all-features = true
 
 [features]
 default = []
