@@ -42,18 +42,24 @@ impl ExportFormat {
         }
     }
 
-    /// Whether the output is not yet something the target product loads
-    /// directly. Experimental formats may change or be removed in any release.
+    /// Whether the output is not yet known to load in the target product.
+    /// Experimental formats may change or be removed in any release. `false`
+    /// means the format is written in the product's own layout, not that this
+    /// crate's output was tested in the product.
     ///
     /// - SoundFont 2 writes the zone layout but no audio, so it plays silence.
     /// - Bitwig writes `multisample.xml` and its samples unzipped; Bitwig loads
     ///   a `.multisample` zip of them.
     /// - Kontakt, Korg and OP-XY write JSON descriptors for conversion tools,
     ///   not the products' native files.
+    /// - Ableton Sampler (`.adg`) and MPC keygroup (`.xpm`) write XML whose
+    ///   layout has not been checked against files the products write.
     pub fn is_experimental(&self) -> bool {
         matches!(
             self,
             Self::SoundFont2
+                | Self::AbletonSampler
+                | Self::MpcKeygroup
                 | Self::BitwigMultisample
                 | Self::Kontakt
                 | Self::KorgMultisample

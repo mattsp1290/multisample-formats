@@ -10,7 +10,11 @@ use crate::util::{sanitize_filename, xml_escape};
 /// Exports instruments to Akai MPC Keygroup Program (.xpm) format.
 ///
 /// The MPC Keygroup format is an XML-based program file that defines
-/// keygroups with up to 4 layers each. Compatible with MPC One/Live/X.
+/// keygroups with up to 4 layers each.
+///
+/// **Experimental:** the XML layout has not been checked against programs
+/// that an MPC writes or loaded on an MPC; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct MpcKeygroupExporter;
 
 impl FormatExporter for MpcKeygroupExporter {

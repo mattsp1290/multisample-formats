@@ -15,6 +15,10 @@ use crate::util::{sanitize_filename, xml_escape};
 ///
 /// Generates a .adg (Ableton Device Group) file, which is a gzipped XML
 /// containing a Sampler instrument with MultiSampleMap zone definitions.
+///
+/// **Experimental:** the XML layout has not been checked against files that
+/// Live writes or opened in Live; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct AbletonExporter;
 
 impl FormatExporter for AbletonExporter {
