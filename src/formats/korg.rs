@@ -12,7 +12,10 @@ use crate::util::sanitize_filename;
 /// Generates a JSON descriptor with zone parameters compatible with
 /// Korg's multisample specification. The actual .KMP binary format
 /// is proprietary; this produces a structured interchange format
-/// that can be converted to KMP using Korg's tools.
+/// for conversion tools to read.
+///
+/// **Experimental:** Korg instruments do not open the descriptor directly; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct KorgExporter;
 
 impl FormatExporter for KorgExporter {

@@ -118,3 +118,31 @@ fn all_exporters_match_source_revision() {
         "unused intentional change"
     );
 }
+
+#[test]
+fn extension_names_the_file_each_exporter_writes() {
+    let tmp = tempfile::tempdir().unwrap();
+    fixture::export_fixture(tmp.path());
+    for &format in multisample_formats::ExportFormat::all() {
+        let dir = tmp
+            .path()
+            .join("exports")
+            .join(format.dir_name())
+            .join("Golden Sine");
+        let found = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .any(|path| {
+                path.is_file()
+                    && path
+                        .extension()
+                        .is_some_and(|ext| ext == format.extension())
+            });
+        assert!(
+            found,
+            "{format:?}: no .{} file in {}",
+            format.extension(),
+            dir.display()
+        );
+    }
+}

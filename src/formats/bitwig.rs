@@ -13,6 +13,9 @@ use crate::util::{sanitize_filename, xml_escape};
 ///
 /// This implementation does not create a ZIP `.multisample` archive.
 /// Direct export writes metadata only; the registry copies external samples.
+///
+/// **Experimental:** Bitwig loads a `.multisample` zip of these files; see
+/// [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct BitwigExporter;
 
 impl FormatExporter for BitwigExporter {

@@ -13,6 +13,11 @@ use crate::util::{sanitize_filename, xml_escape};
 /// TAL-Sampler uses an XML-based preset format with multi-layer sample
 /// mappings. Each layer maps a WAV file across a key and velocity range.
 /// This exporter produces a `.talsmpl` preset alongside a samples directory.
+///
+/// **Experimental:** this exporter has no [`ExportFormat`](crate::ExportFormat)
+/// variant and does not implement [`FormatExporter`](crate::FormatExporter),
+/// so it cannot be registered; call its `export_*` method directly. Its output
+/// has not been checked in the target product and may change.
 pub struct TalExporter;
 
 impl TalExporter {

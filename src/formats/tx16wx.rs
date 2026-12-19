@@ -13,6 +13,11 @@ use crate::util::{sanitize_filename, xml_escape};
 /// TX16Wx uses an XML-based preset format (`.txprog`) with sample references
 /// organized into groups and key zones. Each zone maps a sample across a
 /// key and velocity range with tuning and gain parameters.
+///
+/// **Experimental:** this exporter has no [`ExportFormat`](crate::ExportFormat)
+/// variant and does not implement [`FormatExporter`](crate::FormatExporter),
+/// so it cannot be registered; call its `export_*` method directly. Its output
+/// has not been checked in the target product and may change.
 pub struct Tx16wxExporter;
 
 impl Tx16wxExporter {

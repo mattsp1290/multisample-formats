@@ -19,6 +19,9 @@ use crate::util::sanitize_filename;
 /// This implementation embeds no input WAV audio and produces no playable
 /// sample content. It generates a minimal SF2 file structure
 /// with the correct RIFF headers and zone mappings.
+///
+/// **Experimental:** the file plays silence until sample data is embedded;
+/// see [`ExportFormat::is_experimental`](crate::ExportFormat::is_experimental).
 pub struct Sf2Exporter;
 
 impl FormatExporter for Sf2Exporter {

@@ -15,6 +15,11 @@ use crate::util::sanitize_filename;
 /// this exporter produces a JSON-based descriptor alongside a samples
 /// directory. The descriptor can be consumed by third-party converters
 /// to produce native `.exs` instrument files.
+///
+/// **Experimental:** this exporter has no [`ExportFormat`](crate::ExportFormat)
+/// variant and does not implement [`FormatExporter`](crate::FormatExporter),
+/// so it cannot be registered; call its `export_*` method directly. Its output
+/// has not been checked in the target product and may change.
 pub struct Exs24Exporter;
 
 impl Exs24Exporter {
