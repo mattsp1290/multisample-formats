@@ -8,6 +8,18 @@ use std::{collections::BTreeMap, io::Read, path::Path};
 // from this crate. Comparing the whole path set catches added/missing outputs.
 const BASELINE: &str = include_str!("../docs/golden-baseline.json");
 
+/// Deliberate output fixes since the source revision, as (file, new text,
+/// source text). Undoing each replacement must reproduce the recorded source
+/// bytes, so the declared fix is the only change in that file.
+const INTENTIONAL_CHANGES: &[(&str, &str, &str)] = &[
+    // Decent Sampler's `tuning` is in semitones; the source wrote 2 cents as "2".
+    (
+        "DecentSampler/Golden Sine/Golden Sine.dspreset",
+        r#"tuning="0.02""#,
+        r#"tuning="2""#,
+    ),
+];
+
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Baseline {
@@ -68,13 +80,14 @@ fn all_exporters_match_source_revision() {
     assert_eq!(baseline.exporter_count, 16);
     assert!(baseline.not_byte_comparable.is_empty());
     let expected = baseline.files;
+    let mut applied = 0;
     assert_eq!(actual.len(), expected.len(), "output file set changed");
     for file in expected {
         let path = file.path;
         let bytes = actual
             .remove(&path)
             .unwrap_or_else(|| panic!("missing {path}"));
-        let content = match file.comparison {
+        let mut content = match file.comparison {
             Comparison::Sha256 => bytes,
             Comparison::Sha256DecompressedGzip => {
                 let mut content = Vec::new();
@@ -84,6 +97,14 @@ fn all_exporters_match_source_revision() {
                 content
             }
         };
+        for &(changed, new_text, source_text) in INTENTIONAL_CHANGES {
+            if changed == path {
+                let text = String::from_utf8(content).unwrap();
+                assert!(text.contains(new_text), "{path}: fix {new_text} missing");
+                content = text.replace(new_text, source_text).into_bytes();
+                applied += 1;
+            }
+        }
         assert_eq!(
             format!("{:x}", Sha256::digest(content)),
             file.sha256,
@@ -91,4 +112,9 @@ fn all_exporters_match_source_revision() {
         );
     }
     assert!(actual.is_empty());
+    assert_eq!(
+        applied,
+        INTENTIONAL_CHANGES.len(),
+        "unused intentional change"
+    );
 }

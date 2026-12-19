@@ -52,8 +52,8 @@ fn generate_exs24_descriptor(instrument: &Instrument) -> serde_json::Value {
                 "rootKey": zone.root_note,
                 "velocityRangeMin": zone.velocity_low,
                 "velocityRangeMax": zone.velocity_high,
-                "coarseTune": (zone.tune_cents / 100.0) as i32,
-                "fineTune": (zone.tune_cents % 100.0) as i32,
+                "coarseTune": crate::util::semitones_and_cents(zone.tune_cents).0,
+                "fineTune": crate::util::semitones_and_cents(zone.tune_cents).1,
                 "volume": zone.gain_db,
                 "groupName": group.name,
             });

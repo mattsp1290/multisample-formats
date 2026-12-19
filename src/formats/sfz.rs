@@ -5,7 +5,7 @@ use crate::format::ExportFormat;
 
 use crate::model::{Instrument, LoopMode};
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::{round_robin_length, sanitize_filename};
+use crate::util::{round_robin_length, sanitize_filename, whole_cents};
 
 /// Exports instruments to SFZ format.
 pub struct SfzExporter;
@@ -78,8 +78,9 @@ fn generate_sfz(instrument: &Instrument) -> String {
                 writeln!(out, "volume={:.1}", zone.gain_db).unwrap();
             }
 
-            if (zone.tune_cents).abs() > 0.01 {
-                writeln!(out, "tune={}", zone.tune_cents as i32).unwrap();
+            let tune = whole_cents(zone.tune_cents);
+            if tune != 0 {
+                writeln!(out, "tune={}", tune).unwrap();
             }
 
             if let Some(loop_info) = &zone.loop_info {

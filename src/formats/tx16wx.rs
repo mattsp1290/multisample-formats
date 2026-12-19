@@ -90,13 +90,13 @@ fn generate_tx16wx_preset(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"          <coarseTune>{}</coarseTune>"#,
-                (zone.tune_cents / 100.0) as i32
+                crate::util::semitones_and_cents(zone.tune_cents).0
             )
             .unwrap();
             writeln!(
                 xml,
                 r#"          <fineTune>{}</fineTune>"#,
-                (zone.tune_cents % 100.0) as i32
+                crate::util::semitones_and_cents(zone.tune_cents).1
             )
             .unwrap();
 

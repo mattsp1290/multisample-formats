@@ -8,7 +8,7 @@ use crate::format::ExportFormat;
 
 use crate::model::{Instrument, LoopMode};
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::{round_robin_length, sanitize_filename, xml_escape};
+use crate::util::{round_robin_length, sanitize_filename, whole_cents, xml_escape};
 
 /// Exports instruments to DecentSampler .dspreset format.
 pub struct DecentSamplerExporter;
@@ -67,8 +67,10 @@ fn generate_dspreset(instrument: &Instrument) -> String {
                 write!(attrs, r#" volume="{:.1}dB""#, zone.gain_db).unwrap();
             }
 
-            if (zone.tune_cents).abs() > 0.01 {
-                write!(attrs, r#" tuning="{}""#, zone.tune_cents as i32).unwrap();
+            // Decent Sampler's `tuning` is in semitones (1.0 is a half step).
+            let cents = whole_cents(zone.tune_cents);
+            if cents != 0 {
+                write!(attrs, r#" tuning="{}""#, f64::from(cents) / 100.0).unwrap();
             }
 
             if zone.sample_start > 0 {

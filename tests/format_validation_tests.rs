@@ -362,7 +362,8 @@ fn dspreset_loop_info() {
     assert!(xml.contains(r#"loopEnd="44100""#));
     assert!(xml.contains(r#"loopEnabled="true""#));
     assert!(xml.contains(r#"loopCrossfade="1000""#));
-    assert!(xml.contains(r#"tuning="5""#));
+    // 5 cents; Decent Sampler's `tuning` is in semitones (the source wrote "5").
+    assert!(xml.contains(r#"tuning="0.05""#));
 }
 
 // =============================================
