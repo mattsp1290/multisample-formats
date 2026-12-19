@@ -13,6 +13,10 @@ Git tag.
   differ from the product's usual extension) (#14).
 - `build_instrument_from_dir` reads round-robin takes (`C4_v127_rr1.wav`)
   instead of skipping them, so their notes now appear (#15).
+- Exported files differ from `v0.1.0`: Decent Sampler tuning is in semitones,
+  SFZ loops use `loop_type` names, formats without round robin keep one take
+  per set, and SFZ `validate` and `export` reject sample paths containing `=`,
+  `<`, `//` or control characters. See Fixed below (#5, #10, #11, #15).
 
 ### Added
 
