@@ -20,6 +20,9 @@ impl FormatExporter for SfzExporter {
     }
 
     fn export(&self, instrument: &Instrument, output_dir: &Path) -> Result<(), ExportError> {
+        for zone in instrument.groups.iter().flat_map(|g| &g.zones) {
+            check_sample_path(zone)?;
+        }
         let dir = output_dir.join(sanitize_filename(&instrument.name));
         std::fs::create_dir_all(&dir)?;
 
@@ -29,16 +32,57 @@ impl FormatExporter for SfzExporter {
 
         Ok(())
     }
+
+    fn validate(&self, instrument: &Instrument) -> Result<(), ExportError> {
+        if instrument.total_zones() == 0 {
+            return Err(ExportError::EmptyInstrument);
+        }
+        for zone in instrument.groups.iter().flat_map(|g| &g.zones) {
+            check_sample_path(zone)?;
+        }
+        Ok(())
+    }
 }
 
-/// SFZ has no escaping: an opcode value runs to the end of its line, so a line
-/// break in a name would start a new opcode or header. Replace every control
-/// character with a space.
+/// SFZ has no escaping, and several opcodes may share a line separated by
+/// spaces, so a sample path containing a line break, `=`, `<` or `//` could
+/// end the `sample=` value early and add opcodes, headers or a comment.
+/// Rewriting the path would no longer match the file on disk, so such paths
+/// are rejected instead.
+fn check_sample_path(zone: &crate::model::Zone) -> Result<(), ExportError> {
+    let path = zone.sample_path.to_string_lossy();
+    if path.chars().any(|c| c.is_control() || c == '=' || c == '<') || path.contains("//") {
+        return Err(ExportError::Format(format!(
+            "SFZ cannot reference sample path {path:?}: it contains a control character, '=', '<' or '//'"
+        )));
+    }
+    Ok(())
+}
+
+/// Text for a `//` comment line: a line break would end the comment, so
+/// control characters become spaces.
 fn one_line(value: &str) -> String {
     value
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect()
+}
+
+/// Text for an opcode value such as `group_label`. Opcodes may share a line,
+/// so besides line breaks, `=` (which would make the previous word an opcode
+/// name) and `<` (a header) become spaces, and `//` (a comment) becomes `/ /`.
+fn opcode_text(value: &str) -> String {
+    value
+        .chars()
+        .map(|c| {
+            if c.is_control() || c == '=' || c == '<' {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect::<String>()
+        .replace("//", "/ /")
 }
 
 fn generate_sfz(instrument: &Instrument) -> String {
@@ -64,7 +108,7 @@ fn generate_sfz(instrument: &Instrument) -> String {
     for group in &instrument.groups {
         writeln!(out, "<group>").unwrap();
         if !group.name.is_empty() {
-            writeln!(out, "group_label={}", one_line(&group.name)).unwrap();
+            writeln!(out, "group_label={}", opcode_text(&group.name)).unwrap();
         }
         if group.velocity_low > 0 || group.velocity_high < 127 {
             writeln!(out, "lovel={}", group.velocity_low).unwrap();
@@ -74,12 +118,8 @@ fn generate_sfz(instrument: &Instrument) -> String {
 
         for zone in &group.zones {
             writeln!(out, "<region>").unwrap();
-            writeln!(
-                out,
-                "sample={}",
-                one_line(&zone.sample_path.display().to_string())
-            )
-            .unwrap();
+            // `validate` and `export` reject paths that would break this line.
+            writeln!(out, "sample={}", zone.sample_path.display()).unwrap();
             writeln!(out, "pitch_keycenter={}", zone.root_note).unwrap();
             writeln!(out, "lokey={}", zone.key_low).unwrap();
             writeln!(out, "hikey={}", zone.key_high).unwrap();
@@ -215,21 +255,43 @@ mod tests {
     }
 
     #[test]
-    fn line_breaks_in_names_cannot_add_opcodes() {
+    fn names_cannot_add_opcodes_headers_or_comments() {
         let mut instrument = test_instrument();
         instrument.name = "Keys\n<region> sample=evil.wav".into();
         instrument.vendor = "Me\r\nlokey=0".into();
-        instrument.groups[0].name = "Layer\nhikey=0".into();
-        instrument.groups[0].zones[0].sample_path = PathBuf::from("C4\n<group>.wav");
+        instrument.groups[0].name = "Layer hikey=0\n<group> // x".into();
         let sfz = generate_sfz(&instrument);
-        // One <group> and one <region> header, as the model has.
-        assert_eq!(sfz.matches("\n<region>").count(), 1);
-        assert_eq!(sfz.matches("\n<group>").count(), 1);
         assert!(sfz.contains("// Instrument: Keys <region> sample=evil.wav\n"));
         assert!(sfz.contains("// Vendor: Me  lokey=0\n"));
-        assert!(sfz.contains("group_label=Layer hikey=0\n"));
-        assert!(sfz.contains("sample=C4 <group>.wav\n"));
-        assert!(!sfz.lines().any(|l| l == "lokey=0" || l == "hikey=0"));
+        assert!(sfz.contains("group_label=Layer hikey 0  group> / / x\n"));
+        // Outside comments, only the exporter's own headers and opcodes remain.
+        let body: Vec<&str> = sfz.lines().filter(|l| !l.starts_with("//")).collect();
+        assert_eq!(body.iter().filter(|l| l.contains('<')).count(), 4);
+        for line in body.iter().filter(|l| l.contains('=')) {
+            assert_eq!(line.matches('=').count(), 1, "{line}");
+        }
+    }
+
+    #[test]
+    fn unsafe_sample_paths_are_rejected() {
+        for path in [
+            "C4\nlokey=0.wav",
+            "C4 lokey=0.wav",
+            "C4<group>.wav",
+            "a//b.wav",
+        ] {
+            let mut instrument = test_instrument();
+            instrument.groups[0].zones[0].sample_path = PathBuf::from(path);
+            assert!(SfzExporter.validate(&instrument).is_err(), "{path:?}");
+            let dir = tempfile::tempdir().unwrap();
+            assert!(
+                SfzExporter.export(&instrument, dir.path()).is_err(),
+                "{path:?}"
+            );
+        }
+        let mut instrument = test_instrument();
+        instrument.groups[0].zones[0].sample_path = PathBuf::from("Keys & Pads/C4 v127.wav");
+        assert!(SfzExporter.validate(&instrument).is_ok());
     }
 
     #[test]
