@@ -192,8 +192,8 @@ mod tests {
     #[test]
     fn toml_strings_escape_every_control_character() {
         assert_eq!(
-            to_toml_string("a\"b\\c\td\ne\u{1}f\u{7f}g"),
-            r#""a\"b\\c\td\ne\u0001f\u007Fg""#
+            to_toml_string("a\"b\\c\td\ne\rf\u{1}g\u{1f}h\u{7f}i"),
+            r#""a\"b\\c\td\ne\rf\u0001g\u001Fh\u007Fi""#
         );
     }
 
