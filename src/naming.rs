@@ -53,8 +53,33 @@ pub fn parse_sample_filename(filename: &str) -> Option<(u8, u8)> {
     Some((root_note, velocity))
 }
 
+/// Parse a rendered-sample filename, with or without a round-robin suffix,
+/// into `(root_note, velocity, round_robin)`.
+///
+/// `"C4_v127.wav"` gives `(60, 127, 0)` and `"C4_v127_rr2.wav"` gives
+/// `(60, 127, 2)`, so it reads back every name [`render_sample_filename`]
+/// writes. `_rr0` is rejected, since the writer never produces it.
+pub fn parse_rendered_filename(filename: &str) -> Option<(u8, u8, u8)> {
+    let stem = filename.strip_suffix(".wav")?;
+    let (stem, round_robin) = match stem.rsplit_once("_rr") {
+        Some((rest, rr)) if !rr.is_empty() && rr.bytes().all(|b| b.is_ascii_digit()) => {
+            let rr: u8 = rr.parse().ok()?;
+            if rr == 0 {
+                return None;
+            }
+            (rest, rr)
+        }
+        _ => (stem, 0),
+    };
+    let (note_str, vel_part) = stem.rsplit_once("_v")?;
+    let root_note = note_name_to_number(note_str)?;
+    let velocity: u8 = vel_part.parse().ok()?;
+    Some((root_note, velocity, round_robin))
+}
+
 /// Generate a rendered-sample filename, preserving the source naming convention.
-/// The parser accepts only round_robin = 0 filenames.
+/// [`parse_sample_filename`] accepts only round_robin = 0 filenames;
+/// [`parse_rendered_filename`] accepts all of them.
 pub fn render_sample_filename(note: u8, velocity: u8, round_robin: u8) -> String {
     let note_name = note_number_to_name(note);
     let ext = "wav";
@@ -91,6 +116,27 @@ mod tests {
             assert_eq!(note_name_to_number(&note_number_to_name(note)), Some(note));
         }
     }
+    #[test]
+    fn rendered_filenames_round_trip_with_round_robin() {
+        for note in 0..=127u8 {
+            for velocity in [1, 64, 127] {
+                for rr in [0, 1, 2, 255] {
+                    let filename = render_sample_filename(note, velocity, rr);
+                    assert_eq!(
+                        parse_rendered_filename(&filename),
+                        Some((note, velocity, rr)),
+                        "{filename}"
+                    );
+                }
+            }
+        }
+        assert_eq!(parse_rendered_filename("C4_v127_rr0.wav"), None);
+        assert_eq!(parse_rendered_filename("C4_v127_rr.wav"), None);
+        assert_eq!(parse_rendered_filename("C4_v127_rr256.wav"), None);
+        assert_eq!(parse_rendered_filename("C4_v127_rrx.wav"), None);
+        assert_eq!(parse_rendered_filename("C4_v127.mp3"), None);
+    }
+
     #[test]
     fn rendered_filename_source_behavior() {
         for note in 0..=127u8 {

@@ -14,6 +14,10 @@ The parser attempts to parse the entire suffix after `_v` as a u8. The rendered 
 
 F2 states: “If the round trip fails for the existing implementations, stop and record the mismatch; do not change either function’s output format in this package”. The requested decision is whether to proceed with unchanged implementations, explicit rejection tests, and a README explanation. The user accepted the implementation judgment: preserve, test, and document this source behavior.
 
+## 2026-12-19 update
+
+The owner accepted reading round-robin names. `naming::parse_rendered_filename` returns `(note, velocity, round_robin)` for every name `render_sample_filename` writes, and `build_instrument_from_dir` now turns suffixed takes into round-robin zones. `parse_sample_filename` is unchanged and still rejects `_rrN` names, so the behavior recorded above stays tested.
+
 ## Golden baseline preparation
 
 The source library’s 48 tests and 20 format-validation tests passed. `docs/golden-baseline.json` records 46 output files produced by `tests/support/fixture.rs` adapted only for the source crate import paths. All 11 registered exporters and five inherent-method exporters ran. Fixtures are synthesized sine PCM WAVs, never rendered from plugins. flate2 is 1.1.9; Ableton gzip is decompressed before hashing. A second source export run matched the complete path set and all 46 SHA-256 values. The extracted-crate golden test now passes against the source ledger, proving equality for this fixture.

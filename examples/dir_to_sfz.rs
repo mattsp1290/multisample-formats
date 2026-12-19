@@ -11,7 +11,8 @@
 //!
 //! Each `<preset>` folder becomes one group per velocity layer. Each sample
 //! covers the keys around its note, split halfway to the neighbouring sampled
-//! notes. Round-robin files (`_rr1`) are skipped by the directory builder.
+//! notes. Round-robin takes (`C4_v127_rr1.wav`, ...) of a note become a
+//! round-robin set.
 
 use std::f32::consts::TAU;
 use std::path::{Path, PathBuf};
