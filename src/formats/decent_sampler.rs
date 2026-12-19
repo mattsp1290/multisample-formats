@@ -8,7 +8,7 @@ use crate::format::ExportFormat;
 
 use crate::model::{Instrument, LoopMode};
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::{sanitize_filename, xml_escape};
+use crate::util::{round_robin_length, sanitize_filename, xml_escape};
 
 /// Exports instruments to DecentSampler .dspreset format.
 pub struct DecentSamplerExporter;
@@ -94,10 +94,12 @@ fn generate_dspreset(instrument: &Instrument) -> String {
 
             if zone.round_robin > 0 {
                 // seqMode defaults to "always", which plays every position at
-                // once; seqLength is auto-detected when omitted.
+                // once. seqLength is explicit because auto-detection is not
+                // documented for sets of different lengths.
                 write!(
                     attrs,
-                    r#" seqMode="round_robin" seqPosition="{}""#,
+                    r#" seqMode="round_robin" seqLength="{}" seqPosition="{}""#,
+                    round_robin_length(instrument, zone),
                     zone.round_robin
                 )
                 .unwrap();

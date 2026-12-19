@@ -296,8 +296,10 @@ fn decent_sampler_round_robin_samples_use_round_robin_mode() {
         let mode = sample.attribute("seqMode");
         if sample.attribute("seqPosition").is_some() {
             assert_eq!(mode, Some("round_robin"), "{text}");
+            assert_eq!(sample.attribute("seqLength"), Some("2"), "{text}");
         } else {
             assert_eq!(mode, None, "{text}");
+            assert_eq!(sample.attribute("seqLength"), None, "{text}");
         }
     }
 }

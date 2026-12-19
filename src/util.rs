@@ -1,5 +1,24 @@
 use std::path::{Path, PathBuf};
 
+/// Length of `zone`'s round-robin set: the highest round-robin position among
+/// all of the instrument's zones (in any group) with the same key and velocity
+/// ranges. Positions are 1-based; a gap (1 and 3) still yields 3.
+pub(crate) fn round_robin_length(
+    instrument: &crate::model::Instrument,
+    zone: &crate::model::Zone,
+) -> u8 {
+    let range = |z: &crate::model::Zone| (z.key_low, z.key_high, z.velocity_low, z.velocity_high);
+    instrument
+        .groups
+        .iter()
+        .flat_map(|group| &group.zones)
+        .filter(|other| range(other) == range(zone))
+        .map(|other| other.round_robin)
+        .max()
+        .unwrap_or(zone.round_robin)
+        .max(zone.round_robin)
+}
+
 /// Escape text for XML element content or a double-quoted attribute value.
 pub(crate) fn xml_escape(value: impl std::fmt::Display) -> String {
     let text = value.to_string();
@@ -175,6 +194,79 @@ pub fn copy_samples(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rr_zone(keys: (u8, u8), round_robin: u8) -> crate::model::Zone {
+        crate::model::Zone {
+            sample_path: PathBuf::from("x.wav"),
+            root_note: keys.0,
+            key_low: keys.0,
+            key_high: keys.1,
+            velocity_low: 1,
+            velocity_high: 127,
+            gain_db: 0.0,
+            tune_cents: 0.0,
+            loop_info: None,
+            sample_start: 0,
+            sample_end: None,
+            round_robin,
+        }
+    }
+
+    fn rr_group(zones: Vec<crate::model::Zone>) -> crate::model::Group {
+        crate::model::Group {
+            name: String::new(),
+            key_low: 0,
+            key_high: 127,
+            velocity_low: 1,
+            velocity_high: 127,
+            zones,
+        }
+    }
+
+    fn rr_lengths(instrument: &crate::model::Instrument) -> Vec<u8> {
+        instrument
+            .groups
+            .iter()
+            .flat_map(|g| &g.zones)
+            .map(|z| round_robin_length(instrument, z))
+            .collect()
+    }
+
+    #[test]
+    fn round_robin_sets_are_per_key_and_velocity_range() {
+        let instrument = crate::model::Instrument::builder("RR")
+            .group(rr_group(vec![
+                rr_zone((0, 59), 1),
+                rr_zone((0, 59), 2),
+                rr_zone((0, 59), 3),
+                rr_zone((60, 127), 1),
+                rr_zone((60, 127), 2),
+            ]))
+            .build();
+        assert_eq!(rr_lengths(&instrument), [3, 3, 3, 2, 2]);
+    }
+
+    #[test]
+    fn round_robin_set_can_span_groups() {
+        // The common "one group per round-robin take" layout.
+        let instrument = crate::model::Instrument::builder("RR")
+            .group(rr_group(vec![rr_zone((0, 127), 1)]))
+            .group(rr_group(vec![rr_zone((0, 127), 2)]))
+            .build();
+        assert_eq!(rr_lengths(&instrument), [2, 2]);
+    }
+
+    #[test]
+    fn round_robin_length_uses_highest_position() {
+        let gap = crate::model::Instrument::builder("RR")
+            .group(rr_group(vec![rr_zone((0, 127), 1), rr_zone((0, 127), 3)]))
+            .build();
+        assert_eq!(rr_lengths(&gap), [3, 3]);
+        let lone = crate::model::Instrument::builder("RR")
+            .group(rr_group(vec![rr_zone((0, 127), 1)]))
+            .build();
+        assert_eq!(rr_lengths(&lone), [1]);
+    }
 
     #[test]
     fn xml_escape_covers_markup_characters() {
