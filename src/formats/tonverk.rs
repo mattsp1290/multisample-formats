@@ -136,13 +136,25 @@ fn write_tonverk_loop_params(out: &mut String, li: &crate::model::LoopInfo) {
 
 /// Format a value as a TOML basic string (double-quoted) with proper escaping.
 fn to_toml_string(s: &str) -> String {
-    let escaped = s
-        .replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace('\n', "\\n")
-        .replace('\r', "\\r")
-        .replace('\t', "\\t");
-    format!("\"{}\"", escaped)
+    let mut escaped = String::with_capacity(s.len() + 2);
+    escaped.push('"');
+    for c in s.chars() {
+        match c {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            // TOML basic strings may not contain other control characters
+            // (U+0000 to U+001F and U+007F) unescaped.
+            c if c.is_ascii_control() => {
+                escaped.push_str(&format!("\\u{:04X}", u32::from(c)));
+            }
+            c => escaped.push(c),
+        }
+    }
+    escaped.push('"');
+    escaped
 }
 
 #[cfg(test)]
@@ -175,6 +187,14 @@ mod tests {
                 }],
             })
             .build()
+    }
+
+    #[test]
+    fn toml_strings_escape_every_control_character() {
+        assert_eq!(
+            to_toml_string("a\"b\\c\td\ne\u{1}f\u{7f}g"),
+            r#""a\"b\\c\td\ne\u0001f\u007Fg""#
+        );
     }
 
     #[test]

@@ -1,5 +1,7 @@
 //! Every XML-based exporter must produce well-formed XML, and text values must
-//! survive, when names and sample paths contain XML markup characters.
+//! survive, when names and sample paths contain XML markup characters. The
+//! group name also carries a line break, which must survive, and a bell
+//! character, which XML 1.0 cannot represent and so becomes a space.
 
 use multisample_formats::{
     AbletonExporter, BitwigExporter, DecentSamplerExporter, FormatExporter, Group, Instrument,
@@ -9,7 +11,9 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 const NAME: &str = r#"Keys & Pads <"live"> 'B'"#;
-const GROUP: &str = "Soft & Low";
+const GROUP: &str = "Soft & Low\nlayer\u{7}";
+/// `GROUP` as it reads back: the bell character is replaced with a space.
+const GROUP_READ: &str = "Soft & Low\nlayer ";
 const SAMPLE: &str = r#"C4 & "B" <1>.wav"#;
 
 fn instrument() -> Instrument {
@@ -116,7 +120,7 @@ fn decent_sampler() {
     check(
         "DecentSampler",
         via_trait(DecentSamplerExporter),
-        &[GROUP, SAMPLE],
+        &[GROUP_READ, SAMPLE],
     );
 }
 
@@ -130,7 +134,7 @@ fn nnxt() {
     check(
         "NN-XT",
         |i, d| NnxtExporter.export_nnxt(i, d).unwrap(),
-        &[NAME, GROUP, SAMPLE],
+        &[NAME, GROUP_READ, SAMPLE],
     );
 }
 
@@ -157,6 +161,6 @@ fn tx16wx() {
     check(
         "TX16Wx",
         |i, d| Tx16wxExporter.export_tx16wx(i, d).unwrap(),
-        &[NAME, GROUP, SAMPLE, "Me & You", "Keys <EP>"],
+        &[NAME, GROUP_READ, SAMPLE, "Me & You", "Keys <EP>"],
     );
 }

@@ -42,6 +42,15 @@ pub(crate) fn xml_escape(value: impl std::fmt::Display) -> String {
             '>' => escaped.push_str("&gt;"),
             '"' => escaped.push_str("&quot;"),
             '\'' => escaped.push_str("&apos;"),
+            // Literal tab and line breaks would become spaces in attribute
+            // values, so keep them as character references.
+            '\t' => escaped.push_str("&#9;"),
+            '\n' => escaped.push_str("&#10;"),
+            '\r' => escaped.push_str("&#13;"),
+            // XML 1.0 has no way to write the other C0 controls, U+FFFE or
+            // U+FFFF, even as references; replace them with a space.
+            c if c.is_ascii_control() && c != '\u{7f}' => escaped.push(' '),
+            '\u{fffe}' | '\u{ffff}' => escaped.push(' '),
             c => escaped.push(c),
         }
     }
@@ -299,6 +308,14 @@ mod tests {
             "Keys &amp; Pads &lt;&quot;live&quot;&gt; &apos;x&apos;"
         );
         assert_eq!(xml_escape("C4_v127.wav"), "C4_v127.wav");
+    }
+
+    #[test]
+    fn xml_escape_handles_control_characters() {
+        assert_eq!(xml_escape("a\tb\nc\rd"), "a&#9;b&#10;c&#13;d");
+        assert_eq!(xml_escape("a\u{0}b\u{1b}c\u{ffff}d"), "a b c d");
+        // DEL and C1 controls are legal XML 1.0 characters.
+        assert_eq!(xml_escape("a\u{7f}\u{85}b"), "a\u{7f}\u{85}b");
     }
 
     #[test]
