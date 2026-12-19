@@ -66,7 +66,9 @@ pub struct Zone {
     /// Sample end position in frames (None = file end).
     #[serde(default)]
     pub sample_end: Option<u64>,
-    /// Round-robin group index (0 = no RR).
+    /// Round-robin position, 1-based (0 = not round-robin). Zones anywhere in
+    /// the instrument with the same key and velocity ranges form one set,
+    /// which players cycle through in position order.
     pub round_robin: u8,
 }
 

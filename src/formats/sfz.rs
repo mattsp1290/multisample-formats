@@ -5,7 +5,7 @@ use crate::format::ExportFormat;
 
 use crate::model::{Instrument, LoopMode};
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::sanitize_filename;
+use crate::util::{round_robin_length, sanitize_filename};
 
 /// Exports instruments to SFZ format.
 pub struct SfzExporter;
@@ -106,6 +106,9 @@ fn generate_sfz(instrument: &Instrument) -> String {
             }
 
             if zone.round_robin > 0 {
+                // seq_length defaults to 1, which would never play positions
+                // above 1: declare the length of this zone's round-robin set.
+                writeln!(out, "seq_length={}", round_robin_length(instrument, zone)).unwrap();
                 writeln!(out, "seq_position={}", zone.round_robin).unwrap();
             }
 
