@@ -26,6 +26,8 @@ impl TalExporter {
         instrument: &Instrument,
         output_dir: &Path,
     ) -> Result<(), ExportError> {
+        // This format has no round robin: keep one take per set.
+        let instrument = &*crate::util::first_takes_only(instrument);
         let dir = output_dir.join(sanitize_filename(&instrument.name));
         let samples_dir = dir.join("samples");
         std::fs::create_dir_all(&samples_dir)?;

@@ -28,6 +28,8 @@ impl FormatExporter for BitwigExporter {
     }
 
     fn export(&self, instrument: &Instrument, output_dir: &Path) -> Result<(), ExportError> {
+        // This format has no round robin: keep one take per set.
+        let instrument = &*crate::util::first_takes_only(instrument);
         let dir = output_dir.join(sanitize_filename(&instrument.name));
         std::fs::create_dir_all(&dir)?;
 
