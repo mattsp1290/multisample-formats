@@ -1,5 +1,22 @@
 use std::path::{Path, PathBuf};
 
+/// Escape text for XML element content or a double-quoted attribute value.
+pub(crate) fn xml_escape(value: impl std::fmt::Display) -> String {
+    let text = value.to_string();
+    let mut escaped = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&apos;"),
+            c => escaped.push(c),
+        }
+    }
+    escaped
+}
+
 /// Sanitize a string for use in filenames.
 /// Replaces problematic characters with underscores.
 pub fn sanitize_filename(name: &str) -> String {
@@ -158,6 +175,15 @@ pub fn copy_samples(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn xml_escape_covers_markup_characters() {
+        assert_eq!(
+            xml_escape(r#"Keys & Pads <"live"> 'x'"#),
+            "Keys &amp; Pads &lt;&quot;live&quot;&gt; &apos;x&apos;"
+        );
+        assert_eq!(xml_escape("C4_v127.wav"), "C4_v127.wav");
+    }
 
     #[test]
     fn sanitize_basic() {

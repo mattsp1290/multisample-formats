@@ -5,7 +5,7 @@ use crate::format::ExportFormat;
 
 use crate::model::Instrument;
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::sanitize_filename;
+use crate::util::{sanitize_filename, xml_escape};
 
 /// Exports instruments to Akai MPC Keygroup Program (.xpm) format.
 ///
@@ -46,7 +46,12 @@ fn generate_xpm(instrument: &Instrument) -> String {
     writeln!(xml, r#"<MPCVObject>"#).unwrap();
     writeln!(xml, r#"  <Version>1.2</Version>"#).unwrap();
     writeln!(xml, r#"  <FileType>Keygroup</FileType>"#).unwrap();
-    writeln!(xml, r#"  <ProgramName>{}</ProgramName>"#, instrument.name).unwrap();
+    writeln!(
+        xml,
+        r#"  <ProgramName>{}</ProgramName>"#,
+        xml_escape(&instrument.name)
+    )
+    .unwrap();
     writeln!(xml, r#"  <Keygroups>"#).unwrap();
 
     let mut kg_index = 0;
@@ -75,7 +80,7 @@ fn generate_xpm(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"          <SampleName>Samples/{}</SampleName>"#,
-                zone.sample_path.display()
+                xml_escape(zone.sample_path.display())
             )
             .unwrap();
             writeln!(

@@ -7,7 +7,7 @@ use crate::format::ExportFormat;
 
 use crate::model::Instrument;
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::sanitize_filename;
+use crate::util::{sanitize_filename, xml_escape};
 
 /// Writes a Bitwig `multisample.xml` descriptor.
 ///
@@ -44,14 +44,29 @@ fn generate_multisample_xml(instrument: &Instrument) -> String {
 
     let mut xml = String::new();
     writeln!(xml, r#"<?xml version="1.0" encoding="UTF-8"?>"#).unwrap();
-    writeln!(xml, r#"<multisample name="{}">"#, instrument.name).unwrap();
+    writeln!(
+        xml,
+        r#"<multisample name="{}">"#,
+        xml_escape(&instrument.name)
+    )
+    .unwrap();
     writeln!(xml, r#"  <generator>Multisamples</generator>"#).unwrap();
-    writeln!(xml, r#"  <category>{}</category>"#, instrument.category).unwrap();
-    writeln!(xml, r#"  <creator>{}</creator>"#, instrument.vendor).unwrap();
+    writeln!(
+        xml,
+        r#"  <category>{}</category>"#,
+        xml_escape(&instrument.category)
+    )
+    .unwrap();
+    writeln!(
+        xml,
+        r#"  <creator>{}</creator>"#,
+        xml_escape(&instrument.vendor)
+    )
+    .unwrap();
     writeln!(
         xml,
         r#"  <description>{}</description>"#,
-        instrument.description
+        xml_escape(&instrument.description)
     )
     .unwrap();
 
@@ -60,7 +75,7 @@ fn generate_multisample_xml(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"  <sample file="{}" gain="{:.2}" sample-start="0">"#,
-                zone.sample_path.display(),
+                xml_escape(zone.sample_path.display()),
                 zone.gain_db,
             )
             .unwrap();

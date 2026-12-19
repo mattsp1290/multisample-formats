@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crate::model::Instrument;
 use crate::traits::ExportError;
-use crate::util::sanitize_filename;
+use crate::util::{sanitize_filename, xml_escape};
 
 /// Exports instruments to Reason NN-XT XML patch format.
 ///
@@ -43,7 +43,7 @@ fn generate_nnxt_patch(instrument: &Instrument) -> String {
     )
     .unwrap();
     writeln!(xml, r#"<NNXTPatch>"#).unwrap();
-    writeln!(xml, r#"  <name>{}</name>"#, instrument.name).unwrap();
+    writeln!(xml, r#"  <name>{}</name>"#, xml_escape(&instrument.name)).unwrap();
     writeln!(xml, r#"  <version>1.0</version>"#).unwrap();
     writeln!(xml, r#"  <globalParameters>"#).unwrap();
     writeln!(xml, r#"    <polyphony>16</polyphony>"#).unwrap();
@@ -53,7 +53,7 @@ fn generate_nnxt_patch(instrument: &Instrument) -> String {
 
     let mut zone_index = 0;
     for group in &instrument.groups {
-        writeln!(xml, r#"    <group name="{}">"#, group.name).unwrap();
+        writeln!(xml, r#"    <group name="{}">"#, xml_escape(&group.name)).unwrap();
 
         for zone in &group.zones {
             writeln!(xml, r#"      <keyZone>"#).unwrap();
@@ -61,7 +61,7 @@ fn generate_nnxt_patch(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"        <samplePath>Samples/{}</samplePath>"#,
-                zone.sample_path.display()
+                xml_escape(zone.sample_path.display())
             )
             .unwrap();
             writeln!(xml, r#"        <rootNote>{}</rootNote>"#, zone.root_note).unwrap();
