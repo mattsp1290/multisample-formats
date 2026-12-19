@@ -20,6 +20,8 @@ registry.register(Box::new(SfzExporter));
 assert!(registry.get(ExportFormat::Sfz).is_some());
 ```
 
+`examples/dir_to_sfz.rs` builds an instrument from a folder of rendered WAVs and exports it to SFZ and Decent Sampler. Run `cargo run --example dir_to_sfz` for a demo with generated sine samples, or pass `<rendered_dir> <exports_dir> [name]` for your own.
+
 The `serde` feature enables serialization of `ExportFormat` using the original 11 variant names. Serde remains an unconditional dependency for the instrument model and JSON exporters. The five inherent-method exporters have no `ExportFormat` variant and cannot be registered.
 
 ## Exporters and current output
