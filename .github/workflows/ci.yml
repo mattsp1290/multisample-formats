@@ -2,11 +2,17 @@ name: CI
 on: [push, pull_request]
 jobs:
   rust:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # Pinned to the crate's declared rust-version so the MSRV is checked.
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: '1.93.0'
           components: clippy, rustfmt
       - run: cargo build --all-targets --locked
       - run: cargo test --locked
