@@ -9,7 +9,7 @@ use crate::format::ExportFormat;
 
 use crate::model::Instrument;
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::sanitize_filename;
+use crate::util::{sanitize_filename, xml_escape};
 
 /// Exports instruments to Ableton Live Sampler format.
 ///
@@ -72,7 +72,7 @@ fn generate_adg_xml(instrument: &Instrument) -> String {
             writeln!(
                 xml,
                 r#"            <FileName>Samples/{}</FileName>"#,
-                zone.sample_path.display()
+                xml_escape(zone.sample_path.display())
             )
             .unwrap();
             writeln!(xml, r#"            <KeyRange>"#).unwrap();

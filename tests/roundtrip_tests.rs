@@ -20,6 +20,7 @@ struct Mapping {
     start: u64,
     end: Option<u64>,
     forward_loop: Option<(u64, u64, u64)>,
+    /// 0 means the round-robin attribute is absent.
     round_robin: u8,
 }
 
@@ -93,6 +94,8 @@ fn expected(instrument: &Instrument) -> Vec<Mapping> {
             keys: (zone.key_low, zone.key_high),
             velocities: (zone.velocity_low, zone.velocity_high),
             gain_tenths_db: (zone.gain_db * 10.0).round() as i64,
+            // Whole cents only: the exporters truncate fractional tuning, a known
+            // follow-up, so the fixture avoids it rather than encode it here.
             tune_cents: zone.tune_cents as i64,
             start: zone.sample_start,
             end: zone.sample_end,
@@ -124,8 +127,9 @@ where
         .unwrap_or_else(|e| panic!("{what}={value:?}: {e:?}"))
 }
 
-/// A minimal SFZ reader: headers start a new scope, `<region>` inherits the
-/// opcodes of the enclosing `<global>`, `<control>` and `<group>`.
+/// A minimal SFZ reader for what the exporter writes (one opcode per line):
+/// `<region>` inherits the enclosing `<group>` opcodes, `default_path` is read
+/// from `<control>`, and `<global>` opcodes are ignored.
 fn parse_sfz(text: &str) -> (String, Vec<Mapping>) {
     let mut default_path = String::new();
     let mut group: BTreeMap<String, String> = BTreeMap::new();

@@ -8,7 +8,7 @@ use crate::format::ExportFormat;
 
 use crate::model::{Instrument, LoopMode};
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::sanitize_filename;
+use crate::util::{sanitize_filename, xml_escape};
 
 /// Exports instruments to DecentSampler .dspreset format.
 pub struct DecentSamplerExporter;
@@ -43,12 +43,12 @@ fn generate_dspreset(instrument: &Instrument) -> String {
     writeln!(xml, r#"  <groups>"#).unwrap();
 
     for group in &instrument.groups {
-        writeln!(xml, r#"    <group name="{}">"#, group.name).unwrap();
+        writeln!(xml, r#"    <group name="{}">"#, xml_escape(&group.name)).unwrap();
 
         for zone in &group.zones {
             let mut attrs = format!(
                 r#"path="samples/{}" rootNote="{}" loNote="{}" hiNote="{}""#,
-                zone.sample_path.display(),
+                xml_escape(zone.sample_path.display()),
                 zone.root_note,
                 zone.key_low,
                 zone.key_high,
