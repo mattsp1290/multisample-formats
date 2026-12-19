@@ -266,3 +266,38 @@ fn sfz_reader_applies_group_velocity_to_regions() {
     let (_, mappings) = parse_sfz("<group>\nlovel=10\nhivel=20\n<region>\nsample=a.wav\n");
     assert_eq!(mappings[0].velocities, (10, 20));
 }
+
+/// The fixture's loud layer has a round-robin pair (positions 1 and 2) for one
+/// key range, alongside a zone that is not round-robin.
+#[test]
+fn sfz_round_robin_regions_declare_their_sequence_length() {
+    let text = export(&SfzExporter, &instrument(), "Round Trip.sfz");
+    let regions: Vec<&str> = text.split("<region>").skip(1).collect();
+    for region in regions {
+        let has = |opcode: &str| region.lines().any(|l| l.trim() == opcode);
+        if region.contains("seq_position=") {
+            // Without seq_length (default 1) position 2 would never play.
+            assert!(
+                has("seq_length=2"),
+                "round-robin region lacks seq_length=2:\n{region}"
+            );
+        } else {
+            assert!(!region.contains("seq_length="), "{region}");
+        }
+    }
+}
+
+#[test]
+fn decent_sampler_round_robin_samples_use_round_robin_mode() {
+    let text = export(&DecentSamplerExporter, &instrument(), "Round Trip.dspreset");
+    let doc = roxmltree::Document::parse(&text).unwrap();
+    for sample in doc.descendants().filter(|n| n.has_tag_name("sample")) {
+        // seqMode defaults to "always", which would play both positions at once.
+        let mode = sample.attribute("seqMode");
+        if sample.attribute("seqPosition").is_some() {
+            assert_eq!(mode, Some("round_robin"), "{text}");
+        } else {
+            assert_eq!(mode, None, "{text}");
+        }
+    }
+}

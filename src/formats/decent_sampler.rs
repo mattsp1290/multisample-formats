@@ -93,7 +93,14 @@ fn generate_dspreset(instrument: &Instrument) -> String {
             }
 
             if zone.round_robin > 0 {
-                write!(attrs, r#" seqPosition="{}""#, zone.round_robin).unwrap();
+                // seqMode defaults to "always", which plays every position at
+                // once; seqLength is auto-detected when omitted.
+                write!(
+                    attrs,
+                    r#" seqMode="round_robin" seqPosition="{}""#,
+                    zone.round_robin
+                )
+                .unwrap();
             }
 
             writeln!(xml, r#"      <sample {attrs} />"#).unwrap();

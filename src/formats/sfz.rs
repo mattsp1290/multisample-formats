@@ -3,7 +3,7 @@ use std::path::Path;
 
 use crate::format::ExportFormat;
 
-use crate::model::{Instrument, LoopMode};
+use crate::model::{Group, Instrument, LoopMode, Zone};
 use crate::traits::{ExportError, FormatExporter};
 use crate::util::sanitize_filename;
 
@@ -106,6 +106,9 @@ fn generate_sfz(instrument: &Instrument) -> String {
             }
 
             if zone.round_robin > 0 {
+                // seq_length defaults to 1, which would never play positions
+                // above 1: declare the length of this zone's round-robin set.
+                writeln!(out, "seq_length={}", round_robin_length(group, zone)).unwrap();
                 writeln!(out, "seq_position={}", zone.round_robin).unwrap();
             }
 
@@ -116,11 +119,72 @@ fn generate_sfz(instrument: &Instrument) -> String {
     out
 }
 
+/// Highest round-robin position among the group's zones that share this
+/// zone's key and velocity ranges, i.e. the length of its round-robin set.
+fn round_robin_length(group: &Group, zone: &Zone) -> u8 {
+    group
+        .zones
+        .iter()
+        .filter(|other| {
+            (
+                other.key_low,
+                other.key_high,
+                other.velocity_low,
+                other.velocity_high,
+            ) == (
+                zone.key_low,
+                zone.key_high,
+                zone.velocity_low,
+                zone.velocity_high,
+            )
+        })
+        .map(|other| other.round_robin)
+        .max()
+        .unwrap_or(zone.round_robin)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Group, Zone};
     use std::path::PathBuf;
+
+    #[test]
+    fn round_robin_length_is_per_key_and_velocity_set() {
+        let zone = |keys: (u8, u8), round_robin| Zone {
+            sample_path: PathBuf::from("x.wav"),
+            root_note: keys.0,
+            key_low: keys.0,
+            key_high: keys.1,
+            velocity_low: 1,
+            velocity_high: 127,
+            gain_db: 0.0,
+            tune_cents: 0.0,
+            loop_info: None,
+            sample_start: 0,
+            sample_end: None,
+            round_robin,
+        };
+        let group = Group {
+            name: String::new(),
+            key_low: 0,
+            key_high: 127,
+            velocity_low: 1,
+            velocity_high: 127,
+            zones: vec![
+                zone((0, 59), 1),
+                zone((0, 59), 2),
+                zone((0, 59), 3),
+                zone((60, 127), 1),
+                zone((60, 127), 2),
+            ],
+        };
+        let lengths: Vec<u8> = group
+            .zones
+            .iter()
+            .map(|z| round_robin_length(&group, z))
+            .collect();
+        assert_eq!(lengths, [3, 3, 3, 2, 2]);
+    }
 
     fn test_instrument() -> Instrument {
         Instrument::builder("Test Piano")
