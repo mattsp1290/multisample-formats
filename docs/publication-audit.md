@@ -1,5 +1,7 @@
 # Publication audit
 
+> 2026-12-19: version 0.2.0 is being prepared for crates.io; the Git-only release scope below is historical. See CHANGELOG.md for changes since this audit.
+
 Source revision: `a2207788282cf943d9d12cfeab63b4897af808b2`. Import-path drift check from that revision to source HEAD was empty. This is a fresh allowlist import without private repository history.
 
 ## F1 scaffold — L5
@@ -159,7 +161,7 @@ tests/support/fixture.rs
 
 The source library had 48 unit tests. All 48 are retained; three relevant source naming tests and one exhaustive filename test bring this crate to 52. The source's 20 format-validation tests are retained. A feature test preserves the 11 serialized enum variant names. Golden hashes cover all 46 outputs from all 16 exporters, including five inherent-method exporters. The source baseline was run twice with equal output sets and hashes. Ableton gzip content is decompressed and flate2 stays at 1.1.9. The extracted golden test passed against that ledger.
 
-The user accepted preserving the existing naming behavior: rr0 inputs parse, rr1/rr2 are rejected. The writer output and parser's accepted format are unchanged. See `docs/naming-decision.md` and README. FormatExporter still has exactly five methods. ExportFormat has the original 11 variants and four methods, no specta derive, and feature-gated serde derives. Narrow Clippy style allowances on imported exporter modules preserve their source implementations; formatting and documentation edits do not affect output.
+The user accepted preserving the existing naming behavior: rr0 inputs parse, rr1/rr2 are rejected. (Superseded in 0.2.0: `_rrN` names now parse; see the update in `docs/naming-decision.md`.) The writer output and parser's accepted format are unchanged. See `docs/naming-decision.md` and README. FormatExporter still has exactly five methods. ExportFormat has the original 11 variants and four methods, no specta derive, and feature-gated serde derives. Narrow Clippy style allowances on imported exporter modules preserve their source implementations; formatting and documentation edits do not affect output.
 
 ## Publication decision and release
 
