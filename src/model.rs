@@ -89,6 +89,7 @@ pub struct LoopInfo {
 
 /// Loop playback modes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum LoopMode {
     None,
     Forward,
