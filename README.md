@@ -2,18 +2,12 @@
 
 MIT-licensed Rust instrument model and 16 exporters, extracted without history from `multisamples` revision `a2207788282cf943d9d12cfeab63b4897af808b2`. Rust 1.93 or later; edition 2024. The API is unstable before 1.0. Pure Rust with no platform-specific code; CI tests macOS and Linux.
 
-```sh
-cargo add multisample-formats
-```
-
-This works once 0.2.0 is on crates.io. Until then, depend on the Git repository:
-
 ```toml
 [dependencies]
-multisample-formats = { git = "https://github.com/mattsp1290/multisample-formats" }
+multisample-formats = { git = "https://github.com/mattsp1290/multisample-formats", tag = "v0.2.0" }
 ```
 
-The `v0.1.0` Git tag is the extracted original. Changes since then are listed in [CHANGELOG.md](CHANGELOG.md).
+Releases are Git tags; the crate is not on crates.io. The `v0.1.0` tag is the extracted original. Changes since then are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## API
 
