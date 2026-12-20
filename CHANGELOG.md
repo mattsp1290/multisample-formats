@@ -2,8 +2,8 @@
 
 ## 0.2.0 (2026-12-20)
 
-Released as the `v0.2.0` Git tag. Not published to crates.io; depend on the
-tag instead (see the README).
+Released as commit `92dc4e2` on `implement/multisample-formats-plan-72yq`. There is no Git tag or crates.io
+release; pin the commit with `rev` (see the README).
 
 ### Breaking
 

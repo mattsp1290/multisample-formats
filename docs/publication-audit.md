@@ -1,6 +1,6 @@
 # Publication audit
 
-> 2026-12-20: 0.2.0 is released as the `v0.2.0` Git tag and is not published to crates.io. The release record below is historical. See CHANGELOG.md for changes since this audit.
+> 2026-12-20: 0.2.0 is released as commit `92dc4e2` (no Git tag) and is not published to crates.io. The release record below is historical. See CHANGELOG.md for changes since this audit.
 
 Source revision: `a2207788282cf943d9d12cfeab63b4897af808b2`. Import-path drift check from that revision to source HEAD was empty. This is a fresh allowlist import without private repository history.
 

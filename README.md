@@ -4,10 +4,11 @@ MIT-licensed Rust instrument model and 16 exporters, extracted without history f
 
 ```toml
 [dependencies]
-multisample-formats = { git = "https://github.com/mattsp1290/multisample-formats", tag = "v0.2.0" }
+multisample-formats = { git = "https://github.com/mattsp1290/multisample-formats", rev = "92dc4e2bf1111c78f923562f34b91461277e32de" }
 ```
 
-Releases are Git tags; the crate is not on crates.io. The `v0.1.0` tag is the extracted original. Changes since then are listed in [CHANGELOG.md](CHANGELOG.md).
+0.2.0 is commit `92dc4e2` on `implement/multisample-formats-plan-72yq`; releases are pinned commits, with no
+Git tag or crates.io release. The `v0.1.0` tag is the extracted original. Changes since then are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## API
 
