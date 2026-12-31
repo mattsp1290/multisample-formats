@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::traits::ExportError;
+
 /// For formats that cannot cycle round-robin takes: the instrument with only
 /// the first take (lowest position) of each round-robin set, so the takes
 /// don't all sound at once. Zones that are not round-robin are kept. Borrows
@@ -149,96 +151,123 @@ pub fn prepare_output_dir(base: &Path, instrument_name: &str) -> std::io::Result
 /// Copy all WAV samples referenced by `instrument` from `source_root`
 /// into `export_dir/<samples_subdir>/<zone.sample_path>`.
 ///
-/// Creates intermediate directories as needed.
-/// Skips files that already exist at the destination (idempotent).
-/// Each unique `zone.sample_path` is processed once.
+/// Creates intermediate directories as needed. A file already at the
+/// destination is replaced, so exporting again picks up re-recorded audio.
+/// Files in the export directory that `instrument` doesn't reference are left
+/// alone.
+///
+/// Every sample is checked before the first one is copied: a missing sample is
+/// a [`NotFound`](std::io::ErrorKind::NotFound) error, and an absolute path, a
+/// `..` component or a link out of `source_root` is a
+/// [`PermissionDenied`](std::io::ErrorKind::PermissionDenied) error.
 pub fn copy_samples(
     instrument: &crate::model::Instrument,
     source_root: &Path,
     export_dir: &Path,
     samples_subdir: &str,
 ) -> std::io::Result<()> {
-    // Canonicalize source_root once so all per-zone checks are fast comparisons.
-    let canonical_source_root = source_root.canonicalize()?;
-
-    let mut seen = std::collections::HashSet::new();
-
-    for group in &instrument.groups {
-        for zone in &group.zones {
-            if !seen.insert(zone.sample_path.clone()) {
-                continue;
-            }
-
-            // Reject absolute paths and any path containing `..` components
-            // before joining onto export_dir, preventing writes outside it.
-            if zone.sample_path.is_absolute() {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::PermissionDenied,
-                    format!(
-                        "sample_path must be relative, got: {}",
-                        zone.sample_path.display()
-                    ),
-                ));
-            }
-            if zone
-                .sample_path
-                .components()
-                .any(|c| c == std::path::Component::ParentDir)
-            {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::PermissionDenied,
-                    format!(
-                        "sample_path must not contain `..` components, got: {}",
-                        zone.sample_path.display()
-                    ),
-                ));
-            }
-
-            let src = source_root.join(&zone.sample_path);
-            let dst = export_dir.join(samples_subdir).join(&zone.sample_path);
-
-            if dst.exists() {
-                continue;
-            }
-
-            // Canonicalize src to resolve symlinks and verify it stays within
-            // source_root.  We do this after the dst-exists check so that a
-            // missing file surfaces as a NotFound error below (not a
-            // canonicalize failure) when the file doesn't exist at all.
-            match src.canonicalize() {
-                Ok(canonical_src) => {
-                    if !canonical_src.starts_with(&canonical_source_root) {
-                        return Err(std::io::Error::new(
-                            std::io::ErrorKind::PermissionDenied,
-                            format!(
-                                "sample path escapes source root: {} -> {}",
-                                zone.sample_path.display(),
-                                canonical_src.display()
-                            ),
-                        ));
-                    }
-
-                    if let Some(parent) = dst.parent() {
-                        std::fs::create_dir_all(parent)?;
-                    }
-
-                    match std::fs::copy(&canonical_src, &dst) {
-                        Ok(_) => {}
-                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                            tracing::warn!(src = %src.display(), "sample file missing, skipping");
-                        }
-                        Err(e) => return Err(e),
-                    }
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                    tracing::warn!(src = %src.display(), "sample file missing, skipping");
-                }
-                Err(e) => return Err(e),
-            }
+    let samples_dir = export_dir.join(samples_subdir);
+    let samples = find_samples(instrument, source_root).map_err(|e| match e {
+        ExportError::Io(e) => e,
+        e @ ExportError::MissingSample(_) => {
+            std::io::Error::new(std::io::ErrorKind::NotFound, e.to_string())
         }
+        e => std::io::Error::other(e),
+    })?;
+    for sample in samples {
+        let dst = samples_dir.join(sample.relative);
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        replace_with_copy(&sample.source, &dst)?;
     }
-
     Ok(())
+}
+
+/// A sample file that exists inside the source directory.
+pub(crate) struct FoundSample<'a> {
+    /// The zone's `sample_path`.
+    relative: &'a Path,
+    /// Canonical path of the file.
+    source: PathBuf,
+}
+
+/// Locate each unique sample of `instrument` in `source_root`, without writing
+/// anything. A sample that isn't there is [`ExportError::MissingSample`]; see
+/// [`copy_samples`] for the paths that are refused.
+pub(crate) fn find_samples<'a>(
+    instrument: &'a crate::model::Instrument,
+    source_root: &Path,
+) -> Result<Vec<FoundSample<'a>>, ExportError> {
+    use std::io::ErrorKind;
+    let refused = |message: String| -> Result<Vec<FoundSample<'a>>, ExportError> {
+        Err(std::io::Error::new(ErrorKind::PermissionDenied, message).into())
+    };
+
+    let canonical_source_root = source_root.canonicalize()?;
+    let mut seen = std::collections::HashSet::new();
+    let mut samples = Vec::new();
+
+    for zone in instrument.groups.iter().flat_map(|group| &group.zones) {
+        let relative = zone.sample_path.as_path();
+        if !seen.insert(relative) {
+            continue;
+        }
+
+        // Reject absolute paths and any path containing `..` components
+        // before joining onto export_dir, preventing writes outside it.
+        if relative.is_absolute() {
+            return refused(format!(
+                "sample_path must be relative, got: {}",
+                relative.display()
+            ));
+        }
+        if relative
+            .components()
+            .any(|c| c == std::path::Component::ParentDir)
+        {
+            return refused(format!(
+                "sample_path must not contain `..` components, got: {}",
+                relative.display()
+            ));
+        }
+
+        // Canonicalize to resolve symlinks and verify the file stays within
+        // source_root.
+        let source = match source_root.join(relative).canonicalize() {
+            Ok(source) => source,
+            Err(e) if e.kind() == ErrorKind::NotFound => {
+                return Err(ExportError::MissingSample(relative.display().to_string()));
+            }
+            Err(e) => return Err(e.into()),
+        };
+        if !source.starts_with(&canonical_source_root) {
+            return refused(format!(
+                "sample path escapes source root: {} -> {}",
+                relative.display(),
+                source.display()
+            ));
+        }
+        samples.push(FoundSample { relative, source });
+    }
+    Ok(samples)
+}
+
+/// Copy `src` over `dst` through a temporary file next to `dst`, so that `dst`
+/// is never half written, a link at `dst` is replaced instead of followed, and
+/// `dst` may even be `src` itself.
+fn replace_with_copy(src: &Path, dst: &Path) -> std::io::Result<()> {
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let temp = dst.with_file_name(format!(
+        ".multisample-copy-{}-{}.tmp",
+        std::process::id(),
+        COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let result = std::fs::copy(src, &temp).and_then(|_| std::fs::rename(&temp, dst));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -463,7 +492,7 @@ mod tests {
         assert!(dst.exists());
         assert_eq!(std::fs::read(&dst).unwrap(), b"RIFF fake wav");
 
-        // Idempotent: calling again should not error
+        // Calling again should not error
         copy_samples(&inst, &source, &export, "samples").unwrap();
     }
 

@@ -5,7 +5,7 @@ use crate::format::ExportFormat;
 
 use crate::model::Instrument;
 use crate::traits::{ExportError, FormatExporter};
-use crate::util::{copy_samples, sanitize_filename};
+use crate::util::{copy_samples, find_samples, sanitize_filename};
 
 /// Registry of format exporters.
 /// Allows registering exporters and exporting an instrument to one or more formats.
@@ -41,8 +41,13 @@ impl ExporterRegistry {
     /// - `exports_base`: base directory for exports (e.g., `.../Multisamples/exports/`)
     ///
     /// Creates `exports_base/<format_dir_name>/` and delegates to the exporter,
-    /// then copies samples into the instrument's export directory.
+    /// then copies samples into the instrument's export directory, replacing
+    /// copies from an earlier export of the same name.
     /// Returns the path to the instrument's export directory.
+    ///
+    /// For formats that copy samples, a sample missing from `source_dir` is
+    /// [`ExportError::MissingSample`]. Samples are checked first, so that error
+    /// leaves an earlier export as it was.
     #[tracing::instrument(name = "export_single", skip_all, fields(format = ?format))]
     pub fn export_single(
         &self,
@@ -55,6 +60,10 @@ impl ExporterRegistry {
             ExportError::Format(format!("no exporter for {}", format.display_name()))
         })?;
         exporter.validate(instrument)?;
+        if exporter.samples_subdir().is_some() {
+            // Before anything is written, so a failure keeps an earlier export.
+            find_samples(instrument, source_dir)?;
+        }
 
         let format_dir = exports_base.join(format.dir_name());
         exporter.export(instrument, &format_dir)?;
