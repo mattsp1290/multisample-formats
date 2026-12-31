@@ -12,7 +12,7 @@ Git tag or crates.io release. The `v0.1.0` tag is the extracted original. Change
 
 ## API
 
-Construct an `Instrument` with `Instrument::builder`, `Group`, and `Zone`, or read rendered sample directories with `builder::build_instrument_from_dir`. Register exporters explicitly: `ExporterRegistry::new()` starts empty. `export_single` validates the instrument, writes metadata under `<exports>/<format.dir_name()>/<instrument>`, and copies referenced samples using `samples_subdir`. `FormatExporter` retains its five methods: `format`, `name`, `export`, `samples_subdir`, `validate`. Calling an exporter directly writes metadata only; call `util::copy_samples` yourself when external WAVs are needed.
+Construct an `Instrument` with `Instrument::builder`, `Group`, and `Zone`, or read rendered sample directories with `builder::build_instrument_from_dir`. Register exporters explicitly: `ExporterRegistry::new()` starts empty. `export_single` validates the instrument, writes metadata under `<exports>/<format.dir_name()>/<instrument>`, and copies referenced samples using `samples_subdir`, replacing copies from an earlier export of the same name. A missing sample is `ExportError::MissingSample`, reported before anything is written. `FormatExporter` retains its five methods: `format`, `name`, `export`, `samples_subdir`, `validate`. Calling an exporter directly writes metadata only; call `util::copy_samples` yourself when external WAVs are needed.
 
 ```rust
 use multisample_formats::{ExportFormat, ExporterRegistry, SfzExporter};

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1 (2026-12-31)
+
+### Fixed
+
+- Exporting again under the same instrument name replaces the copied samples.
+  `util::copy_samples`, and with it `ExporterRegistry::export_single` and
+  `export_multi`, used to skip any file that already existed, so re-recorded
+  instruments kept their old audio.
+
+### Changed
+
+- A sample missing from the source directory is an error instead of a logged
+  warning: `ExportError::MissingSample` from the registry, `NotFound` from
+  `copy_samples`. The registry checks every sample before it writes anything,
+  so a failed check leaves an earlier export as it was. SoundFont 2, which
+  copies no samples, doesn't check.
+
 ## 0.2.0 (2026-12-20)
 
 Released as commit `92dc4e2` on `implement/multisample-formats-plan-72yq`. There is no Git tag or crates.io
