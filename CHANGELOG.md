@@ -2,6 +2,9 @@
 
 ## 0.2.1 (2026-12-31)
 
+Released as commit `51b6dad` on `implement/multisample-formats-plan-72yq`. There is no Git tag or crates.io
+release; pin the commit with `rev` (see the README).
+
 ### Fixed
 
 - Exporting again under the same instrument name replaces the copied samples.
